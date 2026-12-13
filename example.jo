@@ -1,0 +1,91 @@
+# Comments should be written with hashtags
+
+# Variables are declared and initialized with let
+# 5 data types exist:
+# 	- String
+# 	- Number
+# 	- Boolean
+# 	- Table
+# 	- List
+# 	- null
+
+let string = "Harrison DiAmbrosio"
+let number = 10
+let list = [ 1, 2, 3, 4, 5, 6 ]
+let nothing = null
+
+const pi = 3.14159
+
+# Functions are values where the '|' terminates the parameter list
+let print_number = { number |
+	print(number)
+}
+
+# Omiting the parameter list yields a no-args function
+let greet_egg = {
+	print("Hello Eggbert!")
+}
+
+# semi-colons can split one liners, but are discouraged
+
+# Tables can act as structs or hash maps
+let heights = {
+	"harrison" = 600,
+	"adrian" = 500,
+	"dexter" = 400
+}
+
+print(heights.harrison == heights["harrison"]) # true
+
+# If statements look typical, 
+if n == 10 do { 
+	print("n is equal to 10")
+} else {
+	print("n is NOT equal to 10")
+}
+
+# they can also be used as expressions
+let equal = if n == 10 do { true } else { false }
+
+# note that the body of both the if and else blocks are functions
+# This means we can pull values out of our conditional
+if open("file.txt") do { file |
+	let contents = read(file)
+	print(contents)
+} else {
+	print("Could not open file")
+}
+
+# We use similar syntax for iterating over lists
+let list = [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 ]
+
+for vals(list) do { i |
+	print(i)
+}
+
+# ... or iterating over tables
+let heights = {
+	"harrison" = 600,
+	"adrian" = 500,
+	"dexter" = 400
+}
+
+for keys(heights), vals(heights) do { name, height |
+	print(name, height)
+}
+
+# tables can store all types of values, including functions
+let person = {
+	name = "Harrison",
+	age = 21,
+	greet = { other | print("How are you, " .. other) }
+	introduce = { self |
+		print("Hello, my name is" .. self.name)
+		print("I am " .. self.age .. " years old")
+	},
+}
+
+person.greet("adrian")
+
+# ':' passes the table as the first argument
+person:introduce()
