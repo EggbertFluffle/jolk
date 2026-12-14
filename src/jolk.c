@@ -25,9 +25,7 @@ int repl() {
 
 		jo_lexer* lexer = jo_lexer_create(line);
 		if(jo_lexer_scan_tokens(lexer) != 0) {
-			char* err_str = jo_lexer_get_err_str(lexer);
-			printf("%s\n", err_str);
-			free(err_str);
+			jo_lexer_print_error(lexer);
 			return 1;
 		}
 		jo_debug_token_list(lexer);
@@ -49,28 +47,41 @@ int file(char* file_path) {
 	}
 
 	FILE* f = fopen(file_path, "r");
-
-	char* source_buffer = (char*)malloc(sizeof(char) * st.st_size);
-	size_t bytes = fread(source_buffer, sizeof(char), st.st_size, f);
-	if(ferror(f) != 0) {
-		perror("fread");
-		return 1;
-	} else if(bytes != st.st_size) {
-		printf("Expected %ld bytes, read %ld bytes\n", st.st_size, bytes);
+	if (!f) {
+		perror("fopen");
 		return 1;
 	}
 
-	printf("%s\n", source_buffer);
+	char* source_buffer = (char*)malloc(sizeof(char) * (st.st_size + 1));
+	if (!source_buffer) {
+		fclose(f);
+		perror("calloc");
+		return 1;
+	}
+
+	size_t bytes = fread(source_buffer, sizeof(char), st.st_size, f);
+	if(ferror(f) != 0) {
+		perror("fread");
+
+		free(source_buffer);
+		fclose(f);
+		return 1;
+	} 
+	source_buffer[bytes] = '\0';
+
+	// printf("----\n%s\n----\n", source_buffer);
 
 	jo_lexer* lexer = jo_lexer_create(source_buffer);
 	if(jo_lexer_scan_tokens(lexer) != 0) {
-		char* err_str = jo_lexer_get_err_str(lexer);
-		printf("%s\n", err_str);
-		free(err_str);
+		jo_lexer_print_error(lexer);
+
+		free(source_buffer);
+		fclose(f);
 		return 1;
 	}
 	jo_debug_token_list(lexer);
 
+	free(source_buffer);
 	jo_lexer_free(lexer);
 	fclose(f);
 

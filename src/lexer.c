@@ -1,8 +1,11 @@
 #include "lexer.h"
 
+#define _GNU_SOURCE
+#define _USE_GNU
+
+#include <stdio.h>
 #include <ctype.h>
 #include <string.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
 #include <stdbool.h>
@@ -39,37 +42,33 @@ void jo_debug_token_list(jo_lexer* lexer) {
 	}
 }
 
-char* jo_lexer_get_err_str(jo_lexer* lexer) {
-	char* out;
+void jo_lexer_print_error(jo_lexer* lexer) {
+	fprintf(stderr, "Lexing error: ");
 
-	char* error_type;
 	switch (lexer->_error) {
 		case JO_LEXER_UNEXPECTED_SYMBOL:
-			asprintf(&error_type, "Unexpected symbol \"%.*s\"",
+			fprintf(stderr, "Unexpected symbol \"%.*s\"",
 					lexer->_current - lexer->_start,
 					lexer->_source + lexer->_start);
 			break;
 		case JO_LEXER_UNTERMINATED_STRING:
-			asprintf(&error_type, "Unterminated string \"%.*s\"",
+			fprintf(stderr, "Unterminated string \"%.*s\"",
 					lexer->_current - lexer->_start,
 					lexer->_source + lexer->_start);
 			break;
 		case JO_LEXER_OK: 
-			asprintf(&error_type, "Ok");
+			fprintf(stderr, "Ok");
 			break;
 	}
 
-	asprintf(&out, "Lexing error: %s on line %d", error_type, lexer->_line);
-	free(error_type);
-
-	return out;
+	fprintf(stderr, " on line %d", lexer->_line);
 }
 
-bool jo_lexer_at_end(jo_lexer* lexer) {
+bool jo_lexer_at_end(const jo_lexer* lexer) {
 	return lexer->_source[lexer->_current] == '\0';
 }
 
-[[nodiscard]] 
+[[nodiscard]]
 char jo_lexer_advance(jo_lexer* lexer) {
 	return lexer->_source[lexer->_current++];
 }
@@ -78,12 +77,12 @@ void jo_lexer_discard(jo_lexer* lexer) {
 	lexer->_current++;
 }
 
-char jo_lexer_peek(jo_lexer* lexer) {
+char jo_lexer_peek(const jo_lexer* lexer) {
 	if (jo_lexer_at_end(lexer)) return '\0';
 	return lexer->_source[lexer->_current + 1];
 }
 
-char jo_lexer_double_peek(jo_lexer* lexer) {
+char jo_lexer_double_peek(const jo_lexer* lexer) {
 	return lexer->_source[lexer->_current + 2];
 }
 
@@ -96,11 +95,10 @@ bool jo_lexer_match(jo_lexer* lexer, char test) {
 	return true;
 }
 
-void jo_lexer_add_token(jo_lexer* lexer, jo_token_type type, jo_literal* literal) {
+void jo_lexer_add_token(jo_lexer* lexer, const jo_token_type type, const jo_literal* literal) {
 	if (lexer->_tokens_size == lexer->_tokens_capacity) {
 		lexer->_tokens_capacity <<= 1;
-		printf("size: %d, capacity: %d\n", lexer->_tokens_size, lexer->_tokens_capacity);
-		lexer->_tokens = realloc(lexer->_tokens, lexer->_tokens_capacity);
+		lexer->_tokens = realloc(lexer->_tokens, sizeof(jo_token) * lexer->_tokens_capacity);
 	}
 
 	jo_token* new_token = &lexer->_tokens[lexer->_tokens_size];
@@ -177,7 +175,7 @@ int32_t number(jo_lexer* lexer) {
 }
 
 int32_t identifier(jo_lexer* lexer) {
-	while (isalnum(jo_lexer_peek(lexer))) { jo_lexer_discard(lexer); }
+	while (isalnum(jo_lexer_peek(lexer)) || jo_lexer_peek(lexer) == '_') { jo_lexer_discard(lexer); }
 	jo_lexer_discard(lexer);
 	
 	for (size_t i = 0; i < JO_RESERVED_WORDS_COUNT; i++) {
@@ -200,9 +198,10 @@ int32_t jo_lexer_scan_token(jo_lexer* lexer) {
 		case '#':
 			// Discard chars until a new-line or EOF
 			while (jo_lexer_peek(lexer) != '\n' && !jo_lexer_at_end(lexer)) { jo_lexer_discard(lexer); }
+			jo_lexer_discard(lexer);
 			break;
 
-			// Single-character tokens
+		// Single-character tokens
 		case '(': jo_lexer_add_token(lexer, JO_LEFT_PAREN, NULL); break;
 		case ')': jo_lexer_add_token(lexer, JO_RIGHT_PAREN, NULL); break;
 		case '{': jo_lexer_add_token(lexer, JO_LEFT_BRACE, NULL); break;
@@ -210,11 +209,10 @@ int32_t jo_lexer_scan_token(jo_lexer* lexer) {
 		case '[': jo_lexer_add_token(lexer, JO_LEFT_BRACKET, NULL); break;
 		case ']': jo_lexer_add_token(lexer, JO_RIGHT_BRACKET, NULL); break;
 		case ',': jo_lexer_add_token(lexer, JO_COMMA, NULL); break;
-		case '.': jo_lexer_add_token(lexer, JO_DOT, NULL); break;
 		case ':': jo_lexer_add_token(lexer, JO_COLON, NULL); break;
 		case '|': jo_lexer_add_token(lexer, JO_PIPE, NULL); break;
 
-				  // Possible multi-character
+		// Possible multi-character
 		case '-': 
 			  jo_lexer_add_token(lexer, jo_lexer_match(lexer, '=') ? JO_MINUS_EQUAL : JO_MINUS, NULL);
 			  break;
@@ -230,11 +228,17 @@ int32_t jo_lexer_scan_token(jo_lexer* lexer) {
 		case '=':
 			  jo_lexer_add_token(lexer, jo_lexer_match(lexer, '=') ? JO_DOUBLE_EQUAL : JO_EQUAL, NULL);
 			  break;
+		case '!':
+			  jo_lexer_add_token(lexer, jo_lexer_match(lexer, '=') ? JO_BANG_EQUAL : JO_BANG, NULL);
+			  break;
 		case '>':
 			  jo_lexer_add_token(lexer, jo_lexer_match(lexer, '=') ? JO_GREATER_EQUAL : JO_GREATER, NULL);
 			  break;
 		case '<':
 			  jo_lexer_add_token(lexer, jo_lexer_match(lexer, '=') ? JO_LESS_EQUAL : JO_LESS, NULL);
+			  break;
+		case '.': 
+			  jo_lexer_add_token(lexer, jo_lexer_match(lexer, '.') ? JO_CONCAT : JO_DOT, NULL);
 			  break;
 
 		case '"':
@@ -264,7 +268,7 @@ int32_t jo_lexer_scan_token(jo_lexer* lexer) {
 	return 0;
 }
 
-jo_lexer* jo_lexer_create(char* source) {
+jo_lexer* jo_lexer_create(const char* source) {
 	jo_lexer* lexer = (jo_lexer*)malloc(sizeof(jo_lexer));
 	lexer->_error = JO_LEXER_OK;
 
@@ -293,7 +297,7 @@ int jo_lexer_scan_tokens(jo_lexer* lexer) {
 	return 0;
 }
 
-jo_token* jo_lexer_get_tokens(jo_lexer* lexer, size_t* tokens_len) {
+const jo_token* jo_lexer_get_tokens(const jo_lexer* lexer, size_t* tokens_len) {
 	*tokens_len = lexer->_tokens_size;
 	return lexer->_tokens;
 }

@@ -1,5 +1,4 @@
-#ifndef _JO_LEXER
-#define _JO_LEXER
+#pragma once
 
 #include <stdint.h>
 #include <stddef.h>
@@ -73,7 +72,7 @@ typedef struct jo_literal {
 	jo_literal_type type;
 	union {
 		struct {
-			char* ptr;
+			const char* ptr;
 			size_t len;
 		} string;
 		double number;
@@ -82,7 +81,7 @@ typedef struct jo_literal {
 
 typedef struct jo_token {
 	jo_token_type type;
-	char* lexeme;
+	const char* lexeme;
 	size_t lexeme_len;
 	jo_literal literal;
 	uint32_t line;
@@ -100,7 +99,7 @@ typedef enum {
 } jo_lexer_error;
 
 typedef struct jo_lexer {
-	char* _source;
+	const char* _source;
 
 	jo_token* _tokens;
 	uint32_t _tokens_capacity;
@@ -116,10 +115,8 @@ typedef struct jo_lexer {
 void jo_debug_token(jo_token* token);
 void jo_debug_token_list(jo_lexer* lexer);
 
-jo_lexer* jo_lexer_create(char* source);
+jo_lexer* jo_lexer_create(const char* source);
 int jo_lexer_scan_tokens(jo_lexer* lexer);
-jo_token* jo_lexer_get_tokens(jo_lexer* lexer, size_t* tokens_len);
+const jo_token* jo_lexer_get_tokens(const jo_lexer* lexer, size_t* tokens_len);
 void jo_lexer_free(jo_lexer* lexer);
-char* jo_lexer_get_err_str(jo_lexer* lexer);
-
-#endif
+void jo_lexer_print_error(jo_lexer* lexer);

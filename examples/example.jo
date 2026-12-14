@@ -29,13 +29,13 @@ let greet_egg = {
 # semi-colons can split one liners, but are discouraged
 
 # Tables can act as structs or hash maps
-let heights = {
-	"harrison" = 600,
-	"adrian" = 500,
-	"dexter" = 400
+const heights = {
+	harrison = 600,
+	adrian = 500,
+	dexter = 400
 }
 
-print(heights.harrison == heights["harrison"]) # true
+print(heights.harrison == (heights["adrian"] + 100)) # true
 
 # If statements look typical, 
 if n == 10 do { 
