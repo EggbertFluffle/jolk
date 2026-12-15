@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <stdio.h>
 
+// Thank you to Terrence M for this monstrosity
+// https://stackoverflow.com/questions/9907160/how-to-convert-enum-names-to-string-in-c
 #define GENERATE_ENUM(ENUM) ENUM,
 #define GENERATE_STRING(STRING) #STRING,
 
@@ -14,7 +16,6 @@
 	GENERATOR(JO_RIGHT_BRACE) 	\
 	GENERATOR(JO_LEFT_BRACKET) 	\
 	GENERATOR(JO_RIGHT_BRACKET) \
-	GENERATOR(JO_OCTOTHORPE) 	\
 	GENERATOR(JO_COMMA) 		\
 	GENERATOR(JO_DOT) 			\
 	GENERATOR(JO_COLON) 		\
@@ -100,6 +101,7 @@ typedef enum {
 
 typedef struct jo_lexer {
 	const char* _source;
+	size_t _source_len;
 
 	jo_token* _tokens;
 	uint32_t _tokens_capacity;

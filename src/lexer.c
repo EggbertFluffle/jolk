@@ -64,8 +64,9 @@ void jo_lexer_print_error(jo_lexer* lexer) {
 	fprintf(stderr, " on line %d", lexer->_line);
 }
 
+[[nodiscard]]
 bool jo_lexer_at_end(const jo_lexer* lexer) {
-	return lexer->_source[lexer->_current] == '\0';
+	return lexer->_current >= lexer->_source_len;
 }
 
 [[nodiscard]]
@@ -77,11 +78,19 @@ void jo_lexer_discard(jo_lexer* lexer) {
 	lexer->_current++;
 }
 
+[[nodiscard]]
+char jo_lexer_current(jo_lexer* lexer) {
+	if (jo_lexer_at_end(lexer)) return '\0';
+	return lexer->_source[lexer->_current];
+}
+
+[[nodiscard]]
 char jo_lexer_peek(const jo_lexer* lexer) {
 	if (jo_lexer_at_end(lexer)) return '\0';
 	return lexer->_source[lexer->_current + 1];
 }
 
+[[nodiscard]]
 char jo_lexer_double_peek(const jo_lexer* lexer) {
 	return lexer->_source[lexer->_current + 2];
 }
@@ -90,6 +99,14 @@ char jo_lexer_double_peek(const jo_lexer* lexer) {
 bool jo_lexer_match(jo_lexer* lexer, char test) {
 	if (jo_lexer_at_end(lexer)) return false;
 	if (lexer->_source[lexer->_current] != test) return false;
+
+	lexer->_current++;
+	return true;
+}
+
+bool jo_lexer_match_by(jo_lexer* lexer, int (*test)(int)) {
+	if (jo_lexer_at_end(lexer)) return false;
+	if (!test(lexer->_source[lexer->_current])) return false;
 
 	lexer->_current++;
 	return true;
@@ -151,19 +168,13 @@ int32_t string(jo_lexer* lexer) {
 }
 
 int32_t number(jo_lexer* lexer) {
-	while (isdigit(jo_lexer_peek(lexer))) {
-		jo_lexer_discard(lexer);
-	}
+	while (jo_lexer_match_by(lexer, isdigit)) { }
 
-	if(jo_lexer_peek(lexer) == '.' && isdigit(jo_lexer_double_peek(lexer))) {
+	if(jo_lexer_current(lexer) == '.' && isdigit(jo_lexer_peek(lexer))) {
 		jo_lexer_discard(lexer);
 
-		while (isdigit(jo_lexer_peek(lexer))) {
-			jo_lexer_discard(lexer);
-		}
+		while (jo_lexer_match_by(lexer, isdigit)) { }
 	}
-
-	jo_lexer_discard(lexer);
 
 	jo_literal lit = {
 		.type = JO_LITERAL_NUMBER,
@@ -174,15 +185,22 @@ int32_t number(jo_lexer* lexer) {
 	return 0;
 }
 
+int isidentifier(int c) {
+	return isalnum(c) || c == '_';
+}
+
 int32_t identifier(jo_lexer* lexer) {
-	while (isalnum(jo_lexer_peek(lexer)) || jo_lexer_peek(lexer) == '_') { jo_lexer_discard(lexer); }
-	jo_lexer_discard(lexer);
+	while (jo_lexer_match_by(lexer, isidentifier)) { }
 	
-	for (size_t i = 0; i < JO_RESERVED_WORDS_COUNT; i++) {
-		const jo_reserved_word* rw = JO_RESERVED_WORDS + i;
-		if(strncmp(rw->word, &lexer->_source[lexer->_start], strlen(rw->word) + 1) == 0) {
-			jo_lexer_add_token(lexer, rw->type, NULL);
-			return 0;
+	if (!isidentifier(jo_lexer_current(lexer))) {
+		for (size_t i = 0; i < JO_RESERVED_WORDS_COUNT; i++) {
+			const jo_reserved_word* rw = JO_RESERVED_WORDS + i;
+
+			if (strlen(rw->word) != lexer->_current - lexer->_start) { continue; }
+			if(strncmp(rw->word, &lexer->_source[lexer->_start], strlen(rw->word)) == 0) {
+				jo_lexer_add_token(lexer, rw->type, NULL);
+				return 0;
+			}
 		}
 	}
 
@@ -257,7 +275,7 @@ int32_t jo_lexer_scan_token(jo_lexer* lexer) {
 			  // number literal
 			  if (isdigit(current_char)) {
 				  return number(lexer);
-			  } else if (isalpha(current_char)) {
+			  } else if (isidentifier(current_char)) {
 				  return identifier(lexer);
 			  }
 
@@ -273,6 +291,7 @@ jo_lexer* jo_lexer_create(const char* source) {
 	lexer->_error = JO_LEXER_OK;
 
 	lexer->_source = source;
+	lexer->_source_len = strlen(source);
 
 	lexer->_tokens_size = 0;
 	lexer->_tokens_capacity = 16;
