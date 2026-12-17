@@ -95,7 +95,7 @@ typedef struct jo_token {
 char* jo_token_to_string(jo_token* token);
 
 typedef enum {
-	JO_LEXER_OK = 1,
+	JO_LEXER_OK = 0,
 	JO_LEXER_UNEXPECTED_SYMBOL,
 	JO_LEXER_UNTERMINATED_STRING
 } jo_lexer_error;

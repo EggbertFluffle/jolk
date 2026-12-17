@@ -7,6 +7,7 @@
 #include <sys/stat.h>
 
 #include "lexer.h"
+#include "parser.h"
 
 int repl() {
 	printf("Welcome to the Jolk REPL\n");
@@ -68,8 +69,6 @@ int file(char* file_path) {
 		return 1;
 	} 
 	source_buffer[bytes] = '\0';
-
-	// printf("----\n%s\n----\n", source_buffer);
 
 	jo_lexer* lexer = jo_lexer_create(source_buffer);
 	if(jo_lexer_scan_tokens(lexer) != 0) {
