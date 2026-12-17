@@ -1,0 +1,13 @@
+const fib = { n |
+	if n == 0 do {
+		0 
+	} else if n == 1 do {
+		1 
+	} else {
+		fib(n - 2) + fib(n - 1)
+	} 
+};
+
+for range(0, 100) do { n |
+	print(fib(n))
+}

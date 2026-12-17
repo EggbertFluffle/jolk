@@ -1,0 +1,11 @@
+for range(0, 100) do { n |
+	if n % 3 == 0 and n % 5 == 0 do {
+		"fizzbuzz"
+	} else if n % 3 == 0 do {
+		"fizz"
+	} else if n % 5 == 0 do {
+		"buzz"
+	} else {
+		to_string(n)
+	}
+};

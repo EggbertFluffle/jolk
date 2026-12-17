@@ -226,23 +226,15 @@ int32_t jo_lexer_scan_token(jo_lexer* lexer) {
 		case '}': jo_lexer_add_token(lexer, JO_RIGHT_BRACE, NULL); break;
 		case '[': jo_lexer_add_token(lexer, JO_LEFT_BRACKET, NULL); break;
 		case ']': jo_lexer_add_token(lexer, JO_RIGHT_BRACKET, NULL); break;
+		case '|': jo_lexer_add_token(lexer, JO_PIPE, NULL); break;
 		case ',': jo_lexer_add_token(lexer, JO_COMMA, NULL); break;
 		case ':': jo_lexer_add_token(lexer, JO_COLON, NULL); break;
-		case '|': jo_lexer_add_token(lexer, JO_PIPE, NULL); break;
-
+		case '-': jo_lexer_add_token(lexer, JO_MINUS, NULL); break;
+		case '+': jo_lexer_add_token(lexer, JO_PLUS, NULL); break;
+		case '/': jo_lexer_add_token(lexer, JO_SLASH, NULL); break;
+		case ';': jo_lexer_add_token(lexer, JO_SEMI_COLON, NULL); break;
+	
 		// Possible multi-character
-		case '-': 
-			  jo_lexer_add_token(lexer, jo_lexer_match(lexer, '=') ? JO_MINUS_EQUAL : JO_MINUS, NULL);
-			  break;
-		case '+': 
-			  jo_lexer_add_token(lexer, jo_lexer_match(lexer, '=') ? JO_PLUS_EQUAL : JO_PLUS, NULL);
-			  break;
-		case '/': 
-			  jo_lexer_add_token(lexer, jo_lexer_match(lexer, '=') ? JO_SLASH_EQUAL : JO_SLASH, NULL);
-			  break;
-		case '*': 
-			  jo_lexer_add_token(lexer, jo_lexer_match(lexer, '=') ? JO_STAR_EQUAL : JO_STAR, NULL);
-			  break;
 		case '=':
 			  jo_lexer_add_token(lexer, jo_lexer_match(lexer, '=') ? JO_DOUBLE_EQUAL : JO_EQUAL, NULL);
 			  break;
@@ -257,6 +249,9 @@ int32_t jo_lexer_scan_token(jo_lexer* lexer) {
 			  break;
 		case '.': 
 			  jo_lexer_add_token(lexer, jo_lexer_match(lexer, '.') ? JO_CONCAT : JO_DOT, NULL);
+			  break;
+		case '*':
+			  jo_lexer_add_token(lexer, jo_lexer_match(lexer, '*') ? JO_DOUBLE_STAR : JO_STAR, NULL);
 			  break;
 
 		case '"':
