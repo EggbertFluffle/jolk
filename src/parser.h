@@ -13,7 +13,8 @@ typedef enum jo_parser_error {
 } jo_parser_error;
 
 typedef struct jo_parser { 
-	jo_token* _tokens;
+	const jo_lexer _lexer;
+	const jo_token* _tokens;
 	uint32_t _tokens_size;
 
 	jo_expression* _root;
@@ -22,10 +23,14 @@ typedef struct jo_parser {
 	uint32_t _current;
 
 	jo_parser_error _error;
+	uint32_t _error_token;
 } jo_parser;
 
-jo_parser* jo_parser_create(jo_token* tokens, uint32_t tokens_size);
+void jo_parser_print_error(const jo_parser* parser);
+jo_parser* jo_parser_create(const jo_token* tokens, uint32_t tokens_size);
+jo_parser* jo_parser_from_lexer(jo_lexer* lexer);
 int jo_parser_parse(jo_parser* parser);
+jo_expression* jo_parser_get_root(jo_parser* parser);
 void jo_parser_free(jo_parser* parser);
 
 // Identifier
@@ -34,7 +39,7 @@ typedef struct jo_expression_identifier {
 	size_t len;
 } jo_expression_identifier;
 
-void jo_expression_identifier_print(jo_expression_identifier* expr);
+char* jo_expression_identifier_string(jo_expression_identifier* expr);
 jo_expression_identifier* jo_expression_identifier_create(char* identifier, size_t len);
 jo_expression_identifier* jo_expression_identifier_parse(jo_parser* parser);
 void jo_expression_identifier_free(jo_expression_identifier* expr);
@@ -47,21 +52,22 @@ typedef enum jo_expression_literal_type {
 	JO_EXPRESSION_LITERAL_BOOLEAN
 } jo_expression_literal_type;
 
-typedef struct jo_expression_literal_string {
+// Naming conflict, this matters less to me :)
+typedef struct jo_expression_literal_string_literal {
 	char* str;
 	size_t len;
-} jo_expression_literal_string;
+} jo_expression_literal_string_literal;
 
 typedef struct jo_expression_literal {
 	jo_expression_literal_type type;
 	union {
 		double number;
-		jo_expression_literal_string string;
+		jo_expression_literal_string_literal string;
 		bool boolean;
 	};
 } jo_expression_literal;
 
-void jo_expression_literal_print(jo_expression_literal* expr);
+char* jo_expression_literal_string(jo_expression_literal* expr);
 jo_expression_literal* jo_expression_literal_create(jo_expression_literal_type type, const void* value);
 jo_expression_literal* jo_expression_literal_parse(jo_parser* parser);
 void jo_expression_literal_free(jo_expression_literal* expr);
@@ -77,7 +83,7 @@ typedef struct jo_expression_unary {
 	jo_expression_unary_operator op;
 } jo_expression_unary;
 
-void jo_expression_unary_print(jo_expression_unary* expr);
+char* jo_expression_unary_string(jo_expression_unary* expr);
 jo_expression_unary* jo_expression_unary_parse(jo_parser* parser);
 jo_expression_unary* jo_expression_unary_create(jo_expression_unary_operator op, jo_expression* expr);
 void jo_expression_unary_free(jo_expression_unary* expr);
@@ -107,7 +113,7 @@ typedef struct jo_expression_binary {
 	jo_expression_binary_operator op;
 } jo_expression_binary;
 
-void jo_expression_binary_print(jo_expression_binary* expr);
+char* jo_expression_binary_string(jo_expression_binary* expr);
 jo_expression_binary* jo_expression_binary_parse(jo_parser* parser);
 jo_expression_binary* jo_expression_binary_create(jo_expression_binary_operator op, jo_expression* left, jo_expression* right);
 void jo_expression_binary_free(jo_expression_binary* expr);
@@ -117,7 +123,7 @@ typedef struct jo_expression_statement {
 	jo_expression* expr;
 } jo_expression_statement;
 
-void jo_expression_statement_print(jo_expression_statement* expr);
+char* jo_expression_statement_string(jo_expression_statement* expr);
 jo_expression_statement* jo_expression_statement_parse(jo_parser* parser);
 jo_expression_statement* jo_expression_statement_create(jo_expression* expr);
 void jo_expression_statement_free(jo_expression_statement* expr);
@@ -131,7 +137,7 @@ typedef struct jo_expression_function {
 	jo_expression* body;
 } jo_expression_function;
 
-void jo_expression_function_print(jo_expression_function* expr);
+char* jo_expression_function_string(jo_expression_function* expr);
 jo_expression_function* jo_expression_function_parse(jo_parser* parser);
 jo_expression_function* jo_expression_function_create(jo_expression_identifier* parameters, uint8_t arity, jo_expression* body);
 void jo_expression_function_free(jo_expression_function* expr);
@@ -149,7 +155,7 @@ typedef struct jo_expression_declaration {
 	jo_expression* initializer;
 } jo_expression_declaration;
 
-void jo_expression_declaration_print(jo_expression_declaration* expr);
+char* jo_expression_declaration_string(jo_expression_declaration* expr);
 jo_expression_declaration* jo_expression_declaration_parse(jo_parser* parser);
 jo_expression_declaration* jo_expression_declaration_create(jo_expression_declaration_type type, jo_expression_identifier* identifier, jo_expression* initializer);
 void jo_expression_declaration_free(jo_expression_declaration* expr);
@@ -163,7 +169,7 @@ typedef struct jo_expression_function_call {
 	uint8_t arity;
 } jo_expression_function_call;
 
-void jo_expression_function_call_print(jo_expression_function_call* expr);
+char* jo_expression_function_call_string(jo_expression_function_call* expr);
 jo_expression_function_call* jo_expression_function_call_parse(jo_parser* parser);
 jo_expression_function_call* jo_expression_function_call_create(jo_expression* function, jo_expression* parameters, uint8_t arity);
 void jo_expression_function_call_free(jo_expression_function_call* expr);
@@ -176,7 +182,7 @@ typedef struct jo_expression_conditional {
 	jo_expression* otherwise; // Can't call it else cuz keyword
 } jo_expression_conditional;
 
-void jo_expression_conditional_print(jo_expression_conditional* expr);
+char* jo_expression_conditional_string(jo_expression_conditional* expr);
 jo_expression_conditional* jo_expression_conditional_parse(jo_parser* parser);
 jo_expression_conditional* jo_expression_conditional_create(jo_expression* condition, jo_expression* then, jo_expression* otherwise);
 void jo_expression_conditional_free(jo_expression_conditional* expr);
@@ -189,7 +195,7 @@ typedef struct jo_expression_for {
 	jo_expression* body;
 } jo_expression_for;
 
-void jo_expression_for_print(jo_expression_for* expr);
+char* jo_expression_for_string(jo_expression_for* expr);
 jo_expression_for* jo_expression_for_parse(jo_parser* parser);
 jo_expression_for* jo_expression_for_create(jo_expression* iterators, uint8_t arity, jo_expression* body);
 void jo_expression_for_free(jo_expression_for* expr);
@@ -201,7 +207,7 @@ typedef struct jo_expression_while {
 	jo_expression* body;
 } jo_expression_while;
 
-void jo_expression_while_print(jo_expression_while* expr);
+char* jo_expression_while_string(jo_expression_while* expr);
 jo_expression_while* jo_expression_while_parse(jo_parser* parser);
 jo_expression_while* jo_expression_while_create(jo_expression* condition, jo_expression* body);
 void jo_expression_while_free(jo_expression_while* expr);
@@ -213,7 +219,7 @@ typedef struct jo_expression_list {
 	jo_expression* elements;
 } jo_expression_list;
 
-void jo_expression_list_print(jo_expression_list* expr);
+char* jo_expression_list_string(jo_expression_list* expr);
 jo_expression_list* jo_expression_list_parse(jo_parser* parser);
 jo_expression_list* jo_expression_list_create(jo_expression* elements, uint32_t length);
 void jo_expression_list_free(jo_expression_list* expr);
@@ -226,10 +232,21 @@ typedef struct jo_expression_table {
 	jo_expression* values;
 } jo_expression_table;
 
-void jo_expression_table_print(jo_expression_table* expr);
+char* jo_expression_table_string(jo_expression_table* expr);
 jo_expression_table* jo_expression_table_parse(jo_parser* parser);
 jo_expression_table* jo_expression_table_create(jo_expression* keys, jo_expression* values, uint32_t entries);
 void jo_expression_table_free(jo_expression_table* expr);
+
+// Root
+typedef struct jo_expression_root {
+	// non-statement terminated list of expressions
+	jo_expression* body;
+} jo_expression_root;
+
+char* jo_expression_root_string(jo_expression_root* expr);
+jo_expression_root* jo_expression_root_parse(jo_parser* parser);
+jo_expression_root* jo_expression_root_create(jo_expression* body);
+void jo_expression_root_free(jo_expression_root* expr);
 
 // Expression
 typedef enum jo_expression_type {
@@ -245,7 +262,8 @@ typedef enum jo_expression_type {
 	JO_EXPRESSION_FOR,
 	JO_EXPRESSION_WHILE,
 	JO_EXPRESSION_LIST,
-	JO_EXPRESSION_TABLE
+	JO_EXPRESSION_TABLE,
+	JO_EXPRESSION_ROOT
 } jo_expression_type;
 
 typedef struct jo_expression {
@@ -266,8 +284,11 @@ typedef struct jo_expression {
 		jo_expression_while* while_loop;
 		jo_expression_list* list;
 		jo_expression_table* table;
+		jo_expression_root* root;
 	};
 } jo_expression;
 
+char* jo_expression_string(jo_expression* expr);
+jo_expression* jo_expression_parse(jo_parser* parser);
 jo_expression* jo_expression_create(jo_expression_type type, void* expr);
 void jo_expression_free(jo_expression* expr);

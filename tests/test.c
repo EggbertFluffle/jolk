@@ -1,4 +1,5 @@
 #include "../src/lexer.h"
+#include "../src/parser.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -187,6 +188,68 @@ void lexer_suite() {
 	printf("Running %ld tests on lexer:\n", test_count);
 	for (size_t i = 0; i < test_count; i++) {
 		pass += lexer_test(i) ? 1 : 0;
+	}
+
+	printf("----------\nTEST RESULTS: %d PASS : %ld FAIL\n----------\n", pass, test_count - pass);
+}
+
+typedef struct jo_parser_test {
+	const char* source;
+	const char* expected_ast;
+} jo_parser_test;
+
+const jo_parser_test parser_tests[] = { 
+	{ "1 + 2", "(1 + 2)" },
+	{ "1 + 2 * 2", "(1 + (2 * 2))" },
+	{ "1 * 2 * 2", "((1 * 2) * 2)" }
+};
+
+int parser_test(size_t i) {
+	const jo_parser_test* test = &parser_tests[i];
+
+	jo_lexer* lexer = jo_lexer_create(test->source);
+	if (jo_lexer_scan_tokens(lexer)) {
+		printf("%3.ld | FAIL | \"%s\": ", i, test->source);
+		jo_lexer_print_error(lexer);
+		jo_lexer_free(lexer);
+		return 1;
+	};
+
+	jo_parser* parser = jo_parser_from_lexer(lexer);
+	if(jo_parser_parse(parser)) {
+		printf("%3.ld | FAIL | \"%s\": ", i, test->source);
+		jo_parser_print_error(parser);
+		jo_parser_free(parser);
+		jo_lexer_free(lexer);
+		return 1;
+	}
+
+	int pass = 1;
+
+	jo_expression* root = jo_parser_get_root(parser);
+	char* actual_ast = jo_expression_string(root);
+	if (strcmp(test->expected_ast, actual_ast) != 0) { pass = 0; }
+
+	printf("%3.ld | %s | \"%s\": \n", i, pass ? "PASS" : "FAIL", test->source);
+
+	if(!pass) {
+		printf("\tExpected: %s\n", test->expected_ast);
+		printf("\tActual:   %s\n", jo_expression_string(root));
+	}
+
+	jo_parser_free(parser);
+	free(actual_ast);
+
+	return pass;
+}
+
+void parser_suite() {
+	const unsigned long test_count = sizeof(parser_tests) / sizeof(jo_parser_test);
+	int pass = 0;
+
+	printf("Running %ld tests on parser:\n", test_count);
+	for (size_t i = 0; i < test_count; i++) {
+		pass += parser_test(i) ? 1 : 0;
 	}
 
 	printf("----------\nTEST RESULTS: %d PASS : %ld FAIL\n----------\n", pass, test_count - pass);

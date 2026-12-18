@@ -12,28 +12,33 @@
 int repl() {
 	printf("Welcome to the Jolk REPL\n");
 
-	char quit = 0;
+	// char quit = 0;
 	char* line;
 
-	while(!quit) {
-		if ((line = readline("> ")) == NULL) {
-			quit = 1;
-			continue;
-		}
-
-		size_t line_len = strlen(line);
-		if (line_len) { add_history(line); } // Line isn't emtpy
-
-		jo_lexer* lexer = jo_lexer_create(line);
-		if(jo_lexer_scan_tokens(lexer) != 0) {
-			jo_lexer_print_error(lexer);
-			return 1;
-		}
-		jo_debug_token_list(lexer);
-
-		jo_lexer_free(lexer);
-		free(line);
+	// while(!quit) {
+	if ((line = readline("> ")) == NULL) {
+		// quit = 1;
+		// continue;
 	}
+
+	size_t line_len = strlen(line);
+	if (line_len) { add_history(line); } // Line isn't emtpy
+
+	jo_lexer* lexer = jo_lexer_create(line);
+	if(jo_lexer_scan_tokens(lexer) != 0) {
+		jo_lexer_print_error(lexer);
+		return 1;
+	}
+
+	size_t tokens_len;
+	const jo_token* tokens = jo_lexer_get_tokens(lexer, &tokens_len);
+
+	jo_parser* parser = jo_parser_create(tokens, tokens_len);
+
+	jo_parser_free(parser);
+	jo_lexer_free(lexer);
+	free(line);
+	// }
 
 	return 0;
 }

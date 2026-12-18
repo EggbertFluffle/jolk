@@ -1,5 +1,5 @@
 CC=gcc
-CFLAGS=-g -std=c23 -Wall -Wextra -Wpedantic -fshort-enums -fsanitize=address -fsanitize=undefined
+CFLAGS=-g -std=gnu23 -Wall -Wextra -Wpedantic -fshort-enums -fsanitize=address -fsanitize=undefined
 LIBS=-lreadline
 
 jolk: src/jolk.c src/lexer.c src/parser.c

@@ -317,6 +317,7 @@ const jo_token* jo_lexer_get_tokens(const jo_lexer* lexer, size_t* tokens_len) {
 }
 
 void jo_lexer_free(jo_lexer* lexer) {
-	free(lexer->_tokens);
+	// Test for a memory move
+	if (lexer->_tokens) free(lexer->_tokens);
 	free(lexer);
 }
